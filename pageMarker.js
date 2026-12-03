@@ -37,7 +37,7 @@
     try {
       const url = new URL(value.trim());
       if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
-      return url.toString().replace(/\/$/, '');
+      return url.href === url.origin + '/' ? url.origin : url.href;
     } catch {
       return null;
     }
@@ -202,7 +202,7 @@
   }
 
   function findScrollableAncestor(element) {
-    for (let ancestor = element.parentElement;
+    for (let ancestor = element;
       ancestor && ancestor !== document.documentElement;
       ancestor = ancestor.parentElement) {
       const { overflowY } = getComputedStyle(ancestor);
@@ -212,6 +212,19 @@
 
     const root = document.scrollingElement || document.documentElement;
     return root.scrollHeight > root.clientHeight ? root : null;
+  }
+
+  function findCommonAncestor(elements) {
+    for (let ancestor = elements[0]; ancestor; ancestor = ancestor.parentElement) {
+      const containsAll = elements.every((element) => {
+        for (let current = element; current; current = current.parentElement) {
+          if (current === ancestor) return true;
+        }
+        return false;
+      });
+      if (containsAll) return ancestor;
+    }
+    return null;
   }
 
   function updateDeadScrollMarkerPositions() {
@@ -248,7 +261,10 @@
 
   function updateDeadScrollMarkers(resultLinks) {
     const deadLinks = resultLinks.filter((link) => statusByUrl.get(urlKey(link.href)) === 'morto');
-    const scrollContainer = deadLinks.length ? findScrollableAncestor(deadLinks[0]) : null;
+    const resultContainer = resultLinks.length ? findCommonAncestor(resultLinks) : null;
+    const scrollContainer = deadLinks.length && resultContainer
+      ? findScrollableAncestor(resultContainer)
+      : null;
     if (!scrollContainer) {
       removeDeadScrollMarkers();
       return;

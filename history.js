@@ -33,6 +33,7 @@ function statusLabel(status) {
     indeterminado: 'Indeterminados',
     manual: 'Classificações manuais',
     naoConsultado: 'Não consultados',
+    cancelado: 'Cancelados',
   }[status];
 }
 

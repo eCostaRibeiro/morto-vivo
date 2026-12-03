@@ -3,17 +3,41 @@ import test from 'node:test';
 
 import {
   clearHistory, loadHistory, loadManualClassifications, loadSettings, saveHistory,
-  saveManualClassifications, saveSettings, applyHistory,
+  updateManualClassifications, saveSettings, applyHistory,
 } from '../lib/history.js';
 
 async function withChromeStorage(methods, run) {
   const originalChrome = globalThis.chrome;
+  const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const lockQueues = new Map();
+  const navigatorMock = {
+    locks: {
+      async request(name, callback) {
+        const previous = lockQueues.get(name) || Promise.resolve();
+        let release;
+        const current = new Promise((resolve) => { release = resolve; });
+        lockQueues.set(name, current);
+        await previous;
+        try {
+          return await callback();
+        } finally {
+          release();
+          if (lockQueues.get(name) === current) lockQueues.delete(name);
+        }
+      },
+    },
+  };
   globalThis.chrome = { storage: { local: methods } };
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true, enumerable: true, writable: true, value: navigatorMock,
+  });
   try {
     await run();
   } finally {
     if (originalChrome === undefined) delete globalThis.chrome;
     else globalThis.chrome = originalChrome;
+    if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
+    else delete globalThis.navigator;
   }
 }
 
@@ -27,10 +51,46 @@ test('storage operations propagate Chrome Storage failures', async () => {
     await assert.rejects(loadHistory(), failure);
     await assert.rejects(loadManualClassifications(), failure);
     await assert.rejects(loadSettings(), failure);
-    await assert.rejects(saveHistory({}), failure);
-    await assert.rejects(saveManualClassifications({}), failure);
+    await assert.rejects(saveHistory([{
+      url: 'https://example.com/', status: 'vivo', reason: '', checkedAt: '2026-10-25T00:00:00.000Z',
+    }]), failure);
+    await assert.rejects(updateManualClassifications(['https://example.com/'], 'vivo'), failure);
     await assert.rejects(saveSettings({}), failure);
     await assert.rejects(clearHistory(), failure);
+  });
+});
+
+test('dois lotes sobrepostos preservam URLs distintas e a observação mais recente', async () => {
+  let stored = {
+    'https://example.com/shared': {
+      first: { status: 'vivo', at: '2026-10-25T00:00:00.000Z' },
+      last: { status: 'vivo', reason: '', at: '2026-10-25T02:00:00.000Z' },
+      changes: [],
+    },
+  };
+  await withChromeStorage({
+    get: async () => ({ mv_history: stored }),
+    set: async (values) => { stored = values.mv_history; },
+    remove: async () => {},
+  }, async () => {
+    const later = {
+      url: 'https://example.com/shared', status: 'morto', reason: 'mais recente',
+      checkedAt: '2026-10-25T03:00:00.000Z',
+    };
+    const first = {
+      url: 'https://example.com/shared', status: 'zumbi', reason: 'mais antiga',
+      checkedAt: '2026-10-25T01:00:00.000Z',
+    };
+    const other = {
+      url: 'https://other.example/', status: 'vivo', reason: 'observação distinta',
+      checkedAt: '2026-10-25T01:30:00.000Z',
+    };
+
+    await Promise.all([saveHistory([later]), saveHistory([first, other])]);
+
+    assert.equal(stored[later.url].last.status, 'morto');
+    assert.equal(stored[later.url].last.at, later.checkedAt);
+    assert.equal(stored[other.url].last.status, 'vivo');
   });
 });
 
@@ -47,7 +107,7 @@ test('missing stored values still use empty history and default settings', async
   });
 });
 
-test('loads and persists only supported manual classifications', async () => {
+test('loads only supported manual classifications and updates selected URLs', async () => {
   let stored = {
     'https://alive.example/': 'vivo',
     'https://dead.example/': 'morto',
@@ -63,11 +123,54 @@ test('loads and persists only supported manual classifications', async () => {
       'https://alive.example/': 'vivo',
       'https://dead.example/': 'morto',
     });
-    await saveManualClassifications({
+    const updated = await updateManualClassifications(
+      ['https://alive.example/', 'https://invalid.example/'],
+      'indeterminado',
+    );
+    assert.deepEqual(updated, {
       'https://alive.example/': 'indeterminado',
-      'https://invalid.example/': 'other',
+      'https://dead.example/': 'morto',
+      'https://invalid.example/': 'indeterminado',
     });
-    assert.deepEqual(stored, { 'https://alive.example/': 'indeterminado' });
+    assert.deepEqual(stored, updated);
+  });
+});
+
+test('simultaneous manual updates preserve different URLs', async () => {
+  let stored = {};
+  await withChromeStorage({
+    get: async () => ({ mv_manual_classifications: stored }),
+    set: async (values) => { stored = values.mv_manual_classifications; },
+    remove: async () => {},
+  }, async () => {
+    await Promise.all([
+      updateManualClassifications(['https://alive.example/'], 'vivo'),
+      updateManualClassifications(['https://dead.example/'], 'morto'),
+    ]);
+
+    assert.deepEqual(stored, {
+      'https://alive.example/': 'vivo',
+      'https://dead.example/': 'morto',
+    });
+  });
+});
+
+test('manual updates remove URLs for an empty status and reject invalid statuses', async () => {
+  let stored = { 'https://alive.example/': 'vivo' };
+  await withChromeStorage({
+    get: async () => ({ mv_manual_classifications: stored }),
+    set: async (values) => { stored = values.mv_manual_classifications; },
+    remove: async () => {},
+  }, async () => {
+    assert.deepEqual(
+      await updateManualClassifications(['https://alive.example/'], ''),
+      {},
+    );
+    await assert.rejects(
+      updateManualClassifications(['https://invalid.example/'], 'unknown'),
+      TypeError,
+    );
+    assert.deepEqual(stored, {});
   });
 });
 

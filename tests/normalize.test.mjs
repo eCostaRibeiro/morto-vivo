@@ -16,6 +16,13 @@ test('normalizeUrl adds HTTPS and canonicalizes valid URLs', () => {
   assert.equal(normalizeUrl('https://example.com/'), 'https://example.com');
 });
 
+test('normalizeUrl preserves meaningful trailing slashes', () => {
+  assert.equal(normalizeUrl('https://example.com/lista/'), 'https://example.com/lista/');
+  assert.equal(normalizeUrl('https://example.com/?path=assets/'), 'https://example.com/?path=assets/');
+  assert.equal(normalizeUrl('https://example.com/#assets/'), 'https://example.com/#assets/');
+  assert.equal(normalizeUrl('https://example.com/'), 'https://example.com');
+});
+
 test('normalizeUrl rejects unsupported schemes and hostnames without a dot', () => {
   assert.equal(normalizeUrl('javascript:alert(1)'), null);
   assert.equal(normalizeUrl('localhost'), null);

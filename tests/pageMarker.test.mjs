@@ -210,6 +210,13 @@ async function createHarness(linkSpecs, history, options = {}) {
     for (const row of [...cards.children]) row.remove();
     const nextLinks = nextLinkSpecs.map((spec) => {
       const row = makeElement('div', cards);
+      if (options.scrollableResultRows) {
+        row.computedOverflowY = 'auto';
+        row.clientHeight = 80;
+        row.scrollHeight = 240;
+        row.offsetWidth = 100;
+        row.clientWidth = 90;
+      }
       return makeLink(spec, row);
     });
     return nextLinks;
@@ -352,11 +359,10 @@ test('marks repeated normalized URLs beside their saved status only', async () =
   ], history);
   const { links } = harness;
 
-  for (const link of links.slice(0, 2)) {
-    assert.equal(badgeText(link, 'data-mv-history-badge'), 'vivo');
-    assert.equal(badgeText(link, 'data-mv-duplicate-badge'), 'DUPLICADA ×2');
-    assert.equal(link.getAttribute('data-mv-duplicate-count'), '2');
-  }
+  assert.equal(badgeText(links[0], 'data-mv-history-badge'), 'vivo');
+  assert.equal(badgeText(links[0], 'data-mv-duplicate-badge'), null);
+  assert.equal(badgeText(links[1], 'data-mv-history-badge'), null);
+  assert.equal(badgeText(links[1], 'data-mv-duplicate-badge'), null);
   assert.equal(badgeText(links[2], 'data-mv-history-badge'), 'morto');
   assert.equal(badgeText(links[2], 'data-mv-duplicate-badge'), null);
   assert.equal(badgeText(links[3], 'data-mv-duplicate-badge'), null);
@@ -382,7 +388,7 @@ test('recounts dynamically added links and ignores its own badge mutations', asy
   const history = { 'https://example.com/item': { last: { status: 'vivo' } } };
   const { body, links, makeLink, observer, timers, flushTimers } = await createHarness([
     { href: 'https://example.com/item' },
-    { href: 'https://example.com/item/' },
+    { href: 'https://example.com/item' },
   ], history);
   assert.equal(badgeText(links[0], 'data-mv-duplicate-badge'), 'DUPLICADA ×2');
 
@@ -547,4 +553,24 @@ test('shows dead-result scrollbar markers on other paginated ThreatX result rout
   assert.ok(track);
   assert.equal(track.children.length, 1);
   assert.equal(track.children[0].getAttribute('aria-label'), 'Ir para resultado Morto 1');
+});
+
+test('anchors scrollbar markers to the shared results scroller, not a row scroller', async () => {
+  const deadUrl = 'https://area.example/fake-page';
+  const harness = await createHarness([
+    { href: deadUrl, top: 500 },
+    { href: 'https://area.example/another-page', top: 700 },
+  ], {
+    [deadUrl]: { last: { status: 'morto' } },
+  }, {
+    threatX: true,
+    scrollableResultRows: true,
+    url: 'https://cyber.threatx.com.br/fake-pages/fake-page?page=1',
+    pageNumber: 1,
+    pageSize: 20,
+    includePageLimit: false,
+    totalResults: 321,
+  });
+
+  assert.equal(harness.getDeadScrollTrack().style.height, '600px');
 });

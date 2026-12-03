@@ -136,9 +136,14 @@ function placeVerifyButtonInImportFlow() {
   verifyButton.title = 'Analisa as URLs válidas do arquivo TXT selecionado';
 }
 
-function updateUrlCounter() {
-  const { valid } = parseUrlList($('listaUrls').value);
+function updateUrlCounter(pageImportCount) {
   const counter = $('urlCounter');
+  if (pageImportCount !== undefined) {
+    counter.classList.remove('over-limit');
+    counter.textContent = `${pageImportCount} URLs válidas únicas no lote importado.`;
+    return;
+  }
+  const { valid } = parseUrlList($('listaUrls').value);
   const overLimit = valid.length > MAX_URLS_POR_LOTE;
   counter.classList.toggle('over-limit', overLimit);
   counter.textContent = overLimit
@@ -284,6 +289,7 @@ $('btnImportPageUrls').addEventListener('click', async () => {
   pageImportController = controller;
   importRevision++;
   importedUrls = [];
+  updateUrlCounter();
   placeVerifyButtonInPasteFlow();
   $('importPreview').textContent = '';
   $('importSection').open = false;
@@ -315,10 +321,10 @@ $('btnImportPageUrls').addEventListener('click', async () => {
     importedUrls = parsed.valid;
     if (importedUrls.length) {
       $('listaUrls').value = importedUrls.join('\n');
-      updateUrlCounter();
     } else {
       importedUrls = [];
     }
+    updateUrlCounter(importedUrls.length);
     $('pageImportStatus').textContent = result.reason
       ? `${result.reason} ${importedUrls.length} URL${importedUrls.length === 1 ? '' : 's'} mantida${importedUrls.length === 1 ? '' : 's'} para revisão.`
       : `Leitura concluída: ${result.pages} página${result.pages === 1 ? '' : 's'} e ${importedUrls.length} URL${importedUrls.length === 1 ? '' : 's'} única${importedUrls.length === 1 ? '' : 's'}.`;
@@ -347,6 +353,7 @@ $('arquivoUrls').addEventListener('change', async (event) => {
   $('importSection').open = true;
   const revision = ++importRevision;
   importedUrls = [];
+  updateUrlCounter();
   placeVerifyButtonInPasteFlow();
   $('importPreview').textContent = '';
   if (!file) return;

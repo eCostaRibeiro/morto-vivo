@@ -33,7 +33,7 @@ test('stores the latest 100 URL analyses and their result summaries', async () =
     for (let index = 0; index < MAX_QUERY_HISTORY + 2; index++) {
       await addQueryHistory(
         [`https://example${index}.com/`],
-        { vivo: index, morto: 1, manual: 2, naoConsultado: 3 },
+        { vivo: index, morto: 1, manual: 2, naoConsultado: 3, cancelado: 4 },
         index + 1,
       );
     }
@@ -46,6 +46,7 @@ test('stores the latest 100 URL analyses and their result summaries', async () =
     assert.equal(history.entries[0].summary.zumbi, 0);
     assert.equal(history.entries[0].summary.manual, 2);
     assert.equal(history.entries[0].summary.naoConsultado, 3);
+    assert.equal(history.entries[0].summary.cancelado, 4);
     assert.deepEqual(history.favorites, []);
   });
 });
@@ -69,6 +70,7 @@ test('ignores malformed history entries and propagates storage failures', async 
     assert.equal(history.entries.length, 1);
     assert.deepEqual(history.entries[0].summary, {
       vivo: 0, zumbi: 0, morto: 0, indeterminado: 0, manual: 0, naoConsultado: 0,
+      cancelado: 0,
     });
     await assert.rejects(addQueryHistory(['https://example.com/']), /storage unavailable/);
     await assert.rejects(setQueryFavorite(history.entries[0].id, true), /storage unavailable/);

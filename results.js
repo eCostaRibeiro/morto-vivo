@@ -7,7 +7,7 @@ import {
   closeReusableTab, closeTikTokSession, openTikTokSession, readInTab,
 } from './lib/tabs.js';
 import {
-  loadHistory, applyHistory, saveHistory, loadManualClassifications, saveManualClassifications,
+  loadHistory, applyHistory, saveHistory, loadManualClassifications, updateManualClassifications,
   loadSettings, DEFAULT_SETTINGS,
 } from './lib/history.js';
 import { buildReport, toCsv, toJson } from './lib/exports.js';
@@ -37,7 +37,7 @@ function showStorageWarning(message) {
   const warning = $('storageWarning');
   if (warning.textContent.split('\n').includes(message)) return;
   warning.textContent = warning.textContent ? `${warning.textContent}\n${message}` : message;
-  warning.style.display = 'block';
+  warning.hidden = false;
 }
 
 const state = {
@@ -88,11 +88,7 @@ function applyManualClassification(result) {
 }
 
 async function setManualClassification(url, status) {
-  const next = { ...state.manualClassifications };
-  if (status) next[url] = status;
-  else delete next[url];
-  await saveManualClassifications(next);
-  state.manualClassifications = next;
+  state.manualClassifications = await updateManualClassifications([url], status);
 
   const result = state.results.get(url);
   if (result) {
@@ -103,13 +99,7 @@ async function setManualClassification(url, status) {
 }
 
 async function setManualClassifications(urls, status) {
-  const next = { ...state.manualClassifications };
-  urls.forEach((url) => {
-    if (status) next[url] = status;
-    else delete next[url];
-  });
-  await saveManualClassifications(next);
-  state.manualClassifications = next;
+  state.manualClassifications = await updateManualClassifications(urls, status);
 
   urls.forEach((url) => {
     const result = state.results.get(url);
@@ -201,7 +191,10 @@ async function runChecks(urls, { tabMode, notifyOnComplete = true }) {
   }
   const { tiktokPausedCount, tiktokQueuePauseReason } = batchResult;
   try {
-    await saveHistory(hist);
+    const consulted = urls
+      .map((url) => state.results.get(url))
+      .filter((result) => result && !isQueuePaused(result) && !result.tags?.includes('cancelado'));
+    await saveHistory(consulted);
   } catch (err) {
     showStorageWarning(`Não foi possível salvar o histórico desta análise. Detalhe: ${(err && err.message) || err}`);
   }
@@ -211,6 +204,7 @@ async function runChecks(urls, { tabMode, notifyOnComplete = true }) {
       ...resultSummary.automatic,
       manual: resultSummary.manualCount,
       naoConsultado: resultSummary.pausedCount,
+      cancelado: resultSummary.cancelledCount,
     });
   } catch (err) {
     showStorageWarning(`Não foi possível salvar esta análise no histórico de consultas. Detalhe: ${(err && err.message) || err}`);
@@ -263,8 +257,7 @@ function setButtons() {
   const has = state.results.size > 0 && !state.running;
   ['btnCsv', 'btnJson', 'btnReport', 'btnCopy'].forEach((id) => { $(id).disabled = !has; });
   $('btnRecheck').disabled = !has || !all().some((r) => r.status === 'indeterminado' || isQueuePaused(r));
-  $('btnCancelar').style.display = state.running ? '' : 'none';
-  $('btnCancelar').setAttribute('aria-hidden', String(!state.running));
+  $('btnCancelar').hidden = !state.running;
   $('btnCancelar').disabled = !state.running || state.cancelled;
   document.querySelectorAll('.btn-rerun').forEach((button) => { button.disabled = state.running; });
 }
