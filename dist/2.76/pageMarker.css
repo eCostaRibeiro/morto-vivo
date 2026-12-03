@@ -1,0 +1,77 @@
+[data-mv-history-badge],
+[data-mv-duplicate-badge] {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 9em;
+  height: 1.75em;
+  margin-inline-end: 0.4em;
+  padding: 0.05em 0.45em;
+  border: 1px solid currentColor;
+  border-radius: 0.35em;
+  font: 600 0.78em/1.45 system-ui, sans-serif;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+[data-mv-duplicate-badge] {
+  color: #53389e;
+  background: #f1ecff;
+}
+
+[data-mv-dead-scroll-track] {
+  position: fixed;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+[data-mv-dead-scroll-marker] {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: #a61b1b;
+  box-shadow: 0 0 2px #fff;
+  transform: translateY(-50%);
+  cursor: pointer;
+  pointer-events: auto;
+  appearance: none;
+}
+
+[data-mv-dead-scroll-marker]:hover,
+[data-mv-dead-scroll-marker]:focus-visible {
+  height: 8px;
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+[data-mv-history-badge][data-status="morto"] {
+  color: #a61b1b;
+  background: #fff0f0;
+}
+
+[data-mv-history-badge][data-status="vivo"] {
+  color: #176b36;
+  background: #e9f8ee;
+}
+
+[data-mv-history-badge][data-status="zumbi"] {
+  color: #805500;
+  background: #fff5d6;
+}
+
+[data-mv-history-badge][data-status="indeterminado"] {
+  color: #4d5360;
+  background: #edf0f4;
+}

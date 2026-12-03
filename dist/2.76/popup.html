@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morto-Vivo</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="uiScale.css">
+</head>
+<body>
+  <header class="header">
+    <h1><span aria-hidden="true">🧟‍♂️🔗</span> Morto-Vivo</h1>
+    <div class="ui-scale-control" data-ui-scale-control role="group" aria-label="Tamanho da interface">
+      <span class="ui-scale-label" aria-live="polite">Tamanho padrão</span>
+      <div class="ui-scale-buttons">
+        <button type="button" data-ui-scale="compact" aria-label="Usar tamanho compacto" title="Diminuir tamanho da interface">A−</button>
+        <button type="button" data-ui-scale="normal" aria-label="Usar tamanho padrão" title="Usar tamanho padrão da interface">A</button>
+        <button type="button" data-ui-scale="large" aria-label="Usar tamanho amplo" title="Aumentar tamanho da interface">A+</button>
+      </div>
+      <span class="ui-scale-message" role="status" aria-live="polite" hidden></span>
+    </div>
+    <button class="header-action" id="btnQueryHistory" type="button" aria-label="Abrir histórico de análises" title="Ver as últimas 100 análises">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3Zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8H12Z"/></svg>
+    </button>
+    <button class="header-action" id="btnManageRules" type="button" aria-label="Gerenciar regras de classificação" title="Gerenciar regras de classificação">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19.14 12.94a7.5 7.5 0 0 0 .05-.94 7.5 7.5 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.94l-.36-2.54A.49.49 0 0 0 13.89 2h-3.78a.49.49 0 0 0-.49.42L9.26 4.96c-.59.23-1.14.55-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0-.05.94 7.5 7.5 0 0 0 .05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.49.39 1.04.71 1.63.94l.36 2.54a.49.49 0 0 0 .49.42h3.78a.49.49 0 0 0 .49-.42l.36-2.54c.59-.23 1.14-.55 1.63-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+    </button>
+  </header>
+
+  <main class="container">
+    <div class="text-field">
+      <label for="listaUrls">Cole as URLs (uma por linha — aceita hxxp / [.] de relatórios):</label>
+      <div class="paste-row">
+        <textarea id="listaUrls" aria-describedby="urlHint urlCounter" title="Cole uma URL completa por linha. Esquemas hxxp e hosts defangados com [.] são convertidos; espaços internos são rejeitados." placeholder="https://google.com&#10;hxxps://site-falso[.]top/login&#10;https://www.olx.com.br/d/anuncio-...&#10;https://www.instagram.com/perfil_falso/"></textarea>
+        <button class="open-tabs-button" id="btnAbrirAbas" type="button" title="Abre cada URL válida em uma nova aba em segundo plano">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7ZM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7Z"/></svg>
+          <span>Abrir abas</span>
+        </button>
+      </div>
+      <p class="hint" id="urlHint">Uma URL por linha. URLs defangadas com hxxp e [.] são aceitas; espaços internos e endereços inválidos são rejeitados.</p>
+      <p class="url-counter" id="urlCounter" role="status" aria-live="polite" aria-atomic="true"></p>
+    </div>
+
+    <div class="page-import-controls">
+      <button class="button-secondary" id="btnImportPageUrls" type="button" title="Lê os textos de URLs da aba ativa e avança a paginação reconhecida nessa mesma aba; não coleta destinos dos links">Importar URLs da página aberta</button>
+      <button class="button-secondary" id="btnCancelPageImport" type="button" hidden>Cancelar leitura</button>
+    </div>
+    <p class="hint">A coleta percorre a paginação na própria aba aberta e a deixa na última página lida.</p>
+    <p id="pageImportStatus" class="import-preview" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <span id="verifyButtonAnchor" hidden></span>
+    <button id="btnVerificar" title="Valida, remove duplicatas e analisa até 200 URLs válidas">Verificar Status</button>
+    <div id="storageNotice" class="error-box" role="alert" aria-atomic="true" hidden></div>
+    <div id="resultados"></div>
+
+    <details class="import-section" id="importSection">
+      <summary title="Importa uma lista TXT maior do que o limite de URLs coladas">
+        <span>Importar lista TXT</span>
+        <small>Até 500 URLs</small>
+      </summary>
+      <div class="import-content">
+        <p class="hint">Um endereço por linha; a lista é validada e deduplicada antes da análise.</p>
+        <label class="file-picker button-secondary" for="arquivoUrls">Escolher arquivo TXT</label>
+        <input id="arquivoUrls" type="file" accept=".txt,text/plain" aria-describedby="importHint">
+        <p class="hint" id="importHint">Arquivo de texto UTF-8, até 1 MB. A importação é processada localmente.</p>
+        <p id="importPreview" class="import-preview" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </details>
+
+    <details>
+      <summary title="Configura leitura em abas, marcação de URLs e avisos de conclusão">Opções</summary>
+      <label class="opt"><input type="checkbox" id="tabMode" title="Ativa a leitura do conteúdo renderizado em plataformas compatíveis e sites com redirecionamento opaco" aria-labelledby="tabModeLabel" aria-describedby="tabModeHelp">
+        <span><span id="tabModeLabel">Modo aba para plataformas e redirecionamentos não verificáveis</span><small id="tabModeHelp">TikTok sempre usa uma janela e uma aba dedicadas, abertas no início do monitoramento e fechadas ao terminar o lote. Para outras plataformas, esta opção abre páginas em segundo plano para ler o conteúdo renderizado, inclusive sites genéricos quando o navegador oculta o destino de um redirecionamento. O guard valida os destinos de navegação e de XHR/Fetch antes de permitir a requisição; recursos como imagens, estilos e scripts não são validados individualmente. A página pode executar código e usar a SUA sessão logada (use um perfil de navegador dedicado). Quando há regras personalizadas, aguarda até 7 segundos após o carregamento.</small></span></label>
+      <label class="opt"><input type="checkbox" id="completionNotification" title="Solicita permissão opcional do navegador para avisar quando o lote terminar" aria-labelledby="completionNotificationLabel" aria-describedby="completionNotificationHelp">
+        <span><span id="completionNotificationLabel">Notificação do navegador ao concluir o monitoramento</span><small id="completionNotificationHelp">Opcional. O navegador pedirá permissão ao ativar. O aviso dentro da tela de resultados continua disponível.</small></span></label>
+      <label class="opt"><input type="checkbox" id="markCheckedUrls" title="Mostra o status mais recente das URLs verificadas nas páginas abertas" aria-labelledby="markCheckedUrlsLabel" aria-describedby="markCheckedUrlsHelp">
+        <span><span id="markCheckedUrlsLabel">Marcar URLs verificadas nas páginas</span><small id="markCheckedUrlsHelp">Ativa a marca visual em páginas HTTP/HTTPS, inclusive nas abas já abertas. Mostra o status salvo e sinaliza URLs classificadas repetidas na página e entre páginas da mesma busca paginada no ThreatX. Nas listas paginadas do ThreatX, marcas vermelhas clicáveis na barra de rolagem indicam URLs classificadas como Morto. A comparação é local; nenhum conteúdo da página é enviado. Desative aqui para parar.</small></span></label>
+      <button class="link" id="btnLimpar" type="button" title="Apaga o histórico usado para comparar status por URL; não afeta as consultas salvas">Limpar histórico de status por URL</button>
+    </details>
+
+  </main>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

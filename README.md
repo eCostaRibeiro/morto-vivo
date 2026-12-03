@@ -1,133 +1,176 @@
 # Morto-Vivo
 
-Extensão para Chrome e Vivaldi para analisar listas de URLs e classificar cada endereço como **Vivo**, **Zumbi**,
-**Morto** ou **Indeterminado**, com o motivo e as evidências disponíveis. A versão atual da
-extensão é **2.76**, definida em `manifest.json`.
+**Uma central de triagem técnica para descobrir como URLs, perfis e anúncios respondem no momento da consulta.**
 
-A versão **2.76** corrige o posicionamento das marcas na barra de rolagem das listas
-paginadas do ThreatX, associando-as ao contêiner rolável compartilhado pelos resultados.
-A versão **2.75** identifica URLs classificadas repetidas entre páginas da mesma busca
-paginada no ThreatX. As marcas de URLs verificadas mantêm largura fixa e altura alinhada à
-linha do texto; duplicatas também são sinalizadas na página atual. As marcas na barra de
-rolagem levam aos resultados classificados como Morto.
+O Morto-Vivo é uma extensão para Google Chrome e Vivaldi que transforma uma lista de endereços em resultados organizados por evidências: disponibilidade HTTP, conteúdo renderizado, estado da plataforma, regras personalizadas e sinais de remoção ou bloqueio.
 
-A versão **2.73** adiciona ao popup o botão **Abrir abas**, que abre em segundo plano as URLs
-válidas coladas no campo, sem iniciar uma análise.
+Em vez de consultar cada link manualmente, você cola uma lista ou importa um arquivo TXT e acompanha o progresso em uma tela dedicada. Cada resultado recebe um status, um motivo, uma indicação de confiança e detalhes disponíveis para revisão.
 
-A versão **2.72** aguarda evidência do perfil TikTok quando a página mostra apenas “Please
-wait...”, em vez de encerrar a consulta como desafio imediatamente. Desafios explícitos
-continuam pausando a fila sem novas tentativas.
+![Popup do Morto-Vivo](docs/assets/presentation/popup.png)
 
-A versão 2.71 prioriza perfis TikTok antes dos demais links do TikTok na fila, preservando a
-ordem das URLs de outras plataformas. O selo da janela TikTok exclusiva só aparece depois
-que a leitura da página retorna com sucesso; falhas aparecem como tentativa de aba, não como
-leitura concluída.
+> Atualmente disponível para navegadores Chromium (Chrome e Vivaldi). Firefox ainda não é suportado.
 
-A versão 2.69 posicionou a marca de classificação das URLs verificadas antes do link,
-mantendo-a visível quando o texto do endereço é truncado.
+## O que a ferramenta faz
 
-A versão 2.68 melhorou o suporte ao TikTok: reconhece vídeos e publicações de fotos/carrosséis
-quando há estado público correspondente, valida o ID retornado pelo oEmbed e não trata
-respostas ambíguas ou HTTP 404 isolado como remoção confirmada. Links curtos também podem
-ser classificados pelo destino canônico após o redirecionamento. Perfis e conteúdos sem
-evidência suficiente permanecem indeterminados. Cada URL TikTok tem limite total de 20
-segundos para navegação, leitura e enriquecimento; ao excedê-lo, o resultado fica
-indeterminado e não há retry. As consultas TikTok são serializadas e a fila é pausada após
-HTTP 429, HTTP 403 em requisições da plataforma ou desafio anti-bot explícito, sem tentar
-resolver desafios; frases em bios e legendas não pausam o lote. Não há cooldown entre lotes.
-Após cada URL TikTok concluída, a fila aguarda pelo menos 10 segundos antes de iniciar a
-próxima URL TikTok; esse intervalo é separado do limite por URL. URLs TikTok sempre são lidas numa janela
-dedicada e focada, aberta no início do lote com a home do TikTok; a mesma aba é reutilizada
-apenas para URLs TikTok e a janela fecha ao concluir ou cancelar o lote. A janela de resultados abre separadamente e sem
-foco inicial, para manter o TikTok ativo durante a análise. As janelas abrem em tamanho
-compacto, sem maximização; a janela de resultados não exibe abas nem barra de endereço.
-Se a sessão dedicada não iniciar, as URLs TikTok são pausadas com o erro de inicialização,
-sem fallback para uma consulta fetch.
-Se a captura de status HTTP via CDP não responder, a leitura continua com o guard de
-requisições ativo; o aviso fica disponível nos detalhes do resultado.
-Perfis aguardam evidência renderizada dentro do limite total de 20 segundos por URL; a
-leitura retorna antes ao encontrar um cabeçalho de perfil, uma tela de desafio ou uma
-mensagem explícita de conta não encontrada. O aviso localizado “Não foi possível
-localizar esta conta” é interpretado como indisponibilidade do perfil, inclusive quando
-aparece no cabeçalho ou depois da navegação da página. Anúncios da Shopee com indicação de
-estoque esgotado são classificados como mortos quando essa evidência aparece na página ou
-na API. Redirecionamentos `meta refresh` só são seguidos quando o atraso é de até cinco
-segundos; destino com NXDOMAIN fica indeterminado e identifica o domínio de destino.
-Links da Biblioteca de Anúncios da Meta também são identificados por ID, distinguindo anúncio
-ativo, pausado/inativo e indisponível na biblioteca sem tratar toda indisponibilidade como
-takedown.
+- Analisa até **200 URLs por vez** coladas no popup.
+- Importa até **500 URLs** de um arquivo TXT local de até 1 MB.
+- Remove duplicadas e valida URLs comuns em listas de investigação, incluindo formatos defangados como `hxxp` e `[.]`.
+- Consulta respostas HTTP, APIs públicas reconhecidas e o conteúdo renderizado de páginas compatíveis.
+- Organiza os resultados em grupos por estado, com busca e filtros.
+- Permite revisar evidências, abrir o endereço original e comparar resultados anteriores.
+- Exporta resultados em CSV, JSON ou HTML.
+- Salva histórico local, favoritos e classificações manuais.
+- Permite criar e compartilhar regras personalizadas de classificação.
 
-No X, um post com a mensagem explícita de que está disponível somente no aplicativo é
-classificado como **Vivo**. Perfis também são reconhecidos quando os metadados públicos
-confirmam o mesmo identificador da URL e mostram atividade de posts, ou quando a aba
-renderiza o cabeçalho de publicações do perfil.
+## Estados de classificação
 
-No TikTok, se um vídeo redireciona para a página inicial, a análise só o classifica como
-**Vivo** quando encontra no feed um link com o ID exato solicitado. Sem essa correspondência,
-o resultado fica Indeterminado e informa que o redirecionamento impediu a confirmação.
+| Estado | Significado |
+|---|---|
+| 🟢 **Vivo** | Evidências públicas ou compatíveis com a URL apontam para conteúdo ativo ou disponível. |
+| 🟠 **Zumbi** | O endereço responde, mas apresenta bloqueio, falha temporária, erro de origem ou outro estado intermediário. |
+| ⚫ **Morto** | Evidências específicas indicam inexistência, remoção, indisponibilidade ou takedown da URL observada. |
+| ⚪ **Indeterminado** | A evidência é ambígua ou insuficiente, como login, CAPTCHA, anti-bot, timeout ou bloqueio de rede. |
 
-### Decisões de classificação HTTP
+O resultado é uma leitura técnica do momento da consulta. A categoria **Morto** descreve o recurso observado e não prova que um domínio, operador ou anúncio inteiro deixou de existir. Da mesma forma, **Indeterminado** não significa **Morto**.
 
-Em sites genéricos, uma resposta HTTP 403 continua classificada como **Zumbi**: o acesso
-está negado para a consulta, mas isso não comprova que o conteúdo foi removido. Uma resposta
-HTTP 404 continua **Morto** com alta confiança para a URL consultada; isso não significa que
-o domínio inteiro esteja fora do ar. Esses status genéricos não são tratados como prova de
-derrubada/takedown.
+Cada resultado também apresenta três dimensões separadas:
 
-A versão 2.68 tornou mais conservadora a identificação de páginas de erro Cloudflare: menções
-em artigos ou páginas normais não são tratadas como falha, o bloqueio 1020 fica
-indeterminado e respostas HTTP 520 são identificadas como erro Cloudflare. Também detecta
-páginas estacionadas da GoDaddy e de outros provedores conhecidos quando a página inicial
-redireciona por JavaScript para um lander na mesma origem e há sinais explícitos de domínio
-à venda. Em sites genéricos, falhas de conexão, timeout ou redirecionamento opaco em HTTPS
-podem acionar uma tentativa HTTP identificada no resultado e limitada a confiança média,
-sem seguir destinos de redirecionamento ocultos. Uma falha de
-conexão/TLS com DNS público, sem resposta nem via HTTP, permanece Indeterminada com baixa
-confiança e tag de falha de rede. Páginas de domínio estacionado usam uma indicação separada
-de takedown, e registradores/marketplaces não são tratados como serviços de parking por si só.
+- **Status:** a síntese da classificação.
+- **Confiança:** a força da evidência encontrada, sem ser uma probabilidade calibrada.
+- **Tags e motivo:** contexto como `takedown`, `anti-bot`, `parked`, `dns`, `redirect-externo` ou `out-of-stock`.
 
-Na página de resultados, cada card pode receber uma classificação manual persistida
-localmente, sem apagar o resultado automático nem seus motivos. Também é possível selecionar
-vários cards e aplicar a mesma classificação manual em lote. Divergências entre a decisão
-manual e a nova classificação automática ficam visíveis no card; as categorias exibem os
-resultados em blocos para manter a página responsiva em listas grandes.
-URLs que não chegaram a ser consultadas após a pausa da fila TikTok aparecem em uma categoria
-separada, sem serem contadas como resultados automáticos Indeterminados nem atualizarem o
-histórico por URL. O resumo distingue resultados automáticos, classificações manuais e URLs
-não consultadas; a ação de reverificação também inclui as URLs pausadas.
+## Como usar
 
-**Firefox ainda não é suportado.** A compatibilidade está em avaliação; veja o plano no
-[guia de desenvolvimento](docs/DEVELOPMENT.md).
+1. Abra `chrome://extensions` no Chrome ou `vivaldi://extensions` no Vivaldi.
+2. Ative **Modo do desenvolvedor**.
+3. Escolha **Carregar sem compactação** e selecione a pasta que contém `manifest.json`.
+4. Abra o popup da extensão.
+5. Cole uma URL por linha ou use **Importar lista TXT**.
+6. Clique em **Verificar Status**.
+7. Revise os cartões, abra os detalhes e exporte o lote quando necessário.
 
-## Começar
+Para atualizar uma instalação já carregada, substitua os arquivos da pasta permanente e clique em **Recarregar** na página de extensões.
 
-1. Baixe ou extraia a pasta da extensão no computador.
-2. Abra `chrome://extensions` (ou `vivaldi://extensions` no Vivaldi).
-3. Ative o **Modo do desenvolvedor** e escolha **Carregar sem compactação**.
-4. Selecione a pasta que contém `manifest.json`.
-5. Abra o popup, cole as URLs — uma por linha — ou expanda **Importar lista TXT** para um
-   lote maior; clique em **Verificar Status** para iniciar a análise.
+## Tela de resultados
 
-O popup mostra a contagem de URLs válidas únicas em relação ao limite de 200 URLs coladas.
-Arquivos TXT aceitam até 500 URLs válidas. A engrenagem abre o gerenciador de regras, onde
-é possível editar regras personalizadas e importá-las ou exportá-las em CSV.
+A tela de resultados acompanha o progresso, resume os estados encontrados e oferece filtros por categoria, busca e seleção em lote.
 
-### Requisitos e fluxo local
+![Tela de resultados](docs/assets/presentation/results.png)
 
-- Requer Node.js 18 ou superior para rodar a validação automatizada do projeto.
-- A extensão não precisa de build nem de bundling: ela é carregada diretamente do diretório
-  do projeto como extensão não compactada.
-- Para validar sintaxe e testes locais, execute no diretório da raiz:
+Ela permite:
+
+- abrir o endereço verificado;
+- revisar o motivo e as evidências;
+- aplicar uma classificação manual sem apagar o resultado automático;
+- selecionar vários registros e classificar todos em lote;
+- reverificar URLs indeterminadas;
+- exportar a seleção ou o lote completo;
+- identificar URLs não consultadas após uma pausa da fila.
+
+## Evidências e detalhes
+
+Cada card pode mostrar os dados usados pela análise, como código HTTP, URL final, plataforma, tipo de recurso, origem da evidência e mensagens específicas da página.
+
+![Detalhes dos resultados](docs/assets/presentation/results-details.png)
+
+A análise pode reconhecer sinais de:
+
+- códigos HTTP e redirecionamentos;
+- NXDOMAIN e falhas de DNS;
+- páginas estacionadas ou anunciadas para venda;
+- bloqueios anti-bot e desafios;
+- erros temporários de provedores;
+- perfis públicos e cabeçalhos de conteúdo;
+- anúncios pausados, indisponíveis ou esgotados;
+- removals e estados de conta em plataformas reconhecidas;
+- regras personalizadas definidas pelo usuário.
+
+A confiança limitada a **Indeterminado** é preferida quando não há confirmação pública suficiente.
+
+## Recursos de revisão
+
+### Importação e coleta
+
+Além de colar URLs ou enviar um TXT, o Morto-Vivo pode ler endereços exibidos na aba aberta. A coleta percorre controles de paginação reconhecidos na própria aba, revisa links, tabelas e cards e remove duplicadas antes da análise.
+
+### Histórico
+
+O histórico local guarda as últimas 100 análises e permite pesquisá-las, favoritá-las e refazê-las. O histórico por URL compara classificações anteriores e pode ser visualizado ou apagado separadamente.
+
+![Histórico de análises](docs/assets/presentation/history.png)
+
+### Classificação manual
+
+Cada card pode receber uma classificação manual persistida no navegador. O status automático original continua disponível, junto dos motivos e de qualquer divergência entre a decisão manual e a nova análise.
+
+### Regras personalizadas
+
+O gerenciador de regras permite criar critérios por texto ou padrão, importar e exportar CSV e testar como uma URL será interpretada.
+
+![Gerenciador de regras](docs/assets/presentation/rules.png)
+
+### Escala da interface
+
+Os controles **A−**, **A** e **A+** ajustam o tamanho do popup, resultados, histórico e regras. A preferência é salva localmente e aplicada às telas abertas.
+
+## Plataformas reconhecidas
+
+A extensão possui tratamento específico para diferentes tipos de endereço e inclui adaptações para:
+
+- TikTok;
+- Facebook;
+- X;
+- Instagram;
+- Telegram;
+- WhatsApp;
+- Discord;
+- marketplaces;
+- mensagens e links de produtos;
+- bibliotecas de anúncios da Meta;
+- páginas genéricas.
+
+O suporte depende da estrutura pública disponível na consulta. Login, região, privacidade, anti-bot e alterações das plataformas podem impedir uma conclusão.
+
+## Privacidade e segurança
+
+- Configurações e históricos ficam no armazenamento local do navegador.
+- Arquivos TXT são processados localmente.
+- Exportações são iniciadas pelo usuário.
+- A marcação de URLs nas páginas pode ser ativada ou desativada.
+- Nenhum servidor próprio recebe os resultados.
+- Consultas podem enviar o endereço analisado ao site correspondente e consultas DNS aos provedores configurados pela extensão.
+- O modo aba usa a sessão autenticada do navegador e só deve ser usado em perfis que você considera apropriados.
+- A extensão não tenta contornar CAPTCHA, login ou anti-bot.
+
+Leia os detalhes em [Segurança e privacidade](docs/SECURITY-AND-PRIVACY.md).
+
+## Desenvolvimento
+
+Requisitos locais:
+
+- Node.js 18 ou superior;
+- Chrome ou Vivaldi para testar a extensão.
+
+A extensão não usa bundling ou build: os arquivos são carregados diretamente pelo navegador.
 
 ```powershell
 npm run check
 ```
 
-O comando executa a verificação de sintaxe e a suíte automática com `node --test`.
+Esse comando valida a sintaxe e executa os testes automatizados.
 
-## Documentação
+Para entender a arquitetura e as convenções do projeto:
 
-- [Guia de uso](docs/USAGE.md): instalação, opções, resultados, notificações e solução de problemas.
-- [Guia de desenvolvimento](docs/DEVELOPMENT.md): arquitetura, testes e convenções para mudanças.
-- [Segurança e privacidade](docs/SECURITY-AND-PRIVACY.md): permissões, tráfego de rede, armazenamento e limites.
-- [Apresentação técnica](docs/PRESENTATION.md): deck em Markdown/Marp com recursos, arquitetura e limites da extensão.
+- [Guia de uso](docs/USAGE.md)
+- [Guia de desenvolvimento](docs/DEVELOPMENT.md)
+- [Segurança e privacidade](docs/SECURITY-AND-PRIVACY.md)
+- [Apresentação técnica](docs/PRESENTATION.md)
+
+## Instalação rápida
+
+```text
+Chrome:   chrome://extensions
+Vivaldi:  vivaldi://extensions
+```
+
+Ative **Modo do desenvolvedor**, escolha **Carregar sem compactação** e selecione a pasta raiz desta extensão.

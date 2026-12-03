@@ -1,6 +1,6 @@
 @echo off
-cd /d "%~dp0"
-node build.cjs
+setlocal
+node "%~dp0build.cjs"
 if errorlevel 1 (
   echo.
   echo Nao foi possivel gerar o pacote da extensao.
