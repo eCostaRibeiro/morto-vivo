@@ -345,7 +345,7 @@ function badgeElement(link, attribute) {
   return null;
 }
 
-test('marks repeated normalized URLs beside their saved status only', async () => {
+test('does not show saved classification statuses outside ThreatX', async () => {
   const history = {
     'https://example.com/item': { last: { status: 'vivo' } },
     'https://other.example/item': { last: { status: 'morto' } },
@@ -359,11 +359,11 @@ test('marks repeated normalized URLs beside their saved status only', async () =
   ], history);
   const { links } = harness;
 
-  assert.equal(badgeText(links[0], 'data-mv-history-badge'), 'vivo');
+  assert.equal(badgeText(links[0], 'data-mv-history-badge'), null);
   assert.equal(badgeText(links[0], 'data-mv-duplicate-badge'), null);
   assert.equal(badgeText(links[1], 'data-mv-history-badge'), null);
   assert.equal(badgeText(links[1], 'data-mv-duplicate-badge'), null);
-  assert.equal(badgeText(links[2], 'data-mv-history-badge'), 'morto');
+  assert.equal(badgeText(links[2], 'data-mv-history-badge'), null);
   assert.equal(badgeText(links[2], 'data-mv-duplicate-badge'), null);
   assert.equal(badgeText(links[3], 'data-mv-duplicate-badge'), null);
   assert.equal(badgeText(links[4], 'data-mv-duplicate-badge'), null);
@@ -374,7 +374,9 @@ test('updates saved statuses in place without removing and recreating badges', a
   const url = 'https://example.com/item';
   const harness = await createHarness([
     { href: url },
-  ], { [url]: { last: { status: 'vivo' } } });
+  ], { [url]: { last: { status: 'vivo' } } }, {
+    url: 'https://cyber.threatx.com.br/',
+  });
   const statusBadge = badgeElement(harness.links[0], 'data-mv-history-badge');
   assert.equal(statusBadge.textContent, 'vivo');
 
@@ -382,6 +384,20 @@ test('updates saved statuses in place without removing and recreating badges', a
 
   assert.strictEqual(badgeElement(harness.links[0], 'data-mv-history-badge'), statusBadge);
   assert.equal(statusBadge.textContent, 'morto');
+});
+
+test('shows saved classifications only on the exact ThreatX domain', async () => {
+  const url = 'https://example.com/item';
+  const history = { [url]: { last: { status: 'vivo' } } };
+  const subdomain = await createHarness([{ href: url }], history, {
+    url: 'https://app.cyber.threatx.com.br/',
+  });
+  const lookalike = await createHarness([{ href: url }], history, {
+    url: 'https://cyber.threatx.com.br.example.test/',
+  });
+
+  assert.equal(badgeText(subdomain.links[0], 'data-mv-history-badge'), null);
+  assert.equal(badgeText(lookalike.links[0], 'data-mv-history-badge'), null);
 });
 
 test('recounts dynamically added links and ignores its own badge mutations', async () => {
