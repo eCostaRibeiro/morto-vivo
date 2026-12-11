@@ -22,6 +22,12 @@ específicos de navegadores Chromium.
 Não mova nem apague a pasta depois de carregá-la. Como a instalação é sem compactação, o
 navegador lê os arquivos diretamente desse local.
 
+## Abrir com atalho de teclado
+
+Use **Alt+Shift+Y** para abrir o popup do Morto-Vivo. Acesse
+`chrome://extensions/shortcuts` no Chrome ou `dia://extensions/shortcuts` no Dia para
+consultar ou alterar o atalho. Se a combinação já estiver em uso, escolha outra nessa página.
+
 ## Verificar uma lista
 
 1. Abra o popup do Morto-Vivo.
@@ -279,6 +285,8 @@ clara/escura do sistema operacional ou do navegador.
 Ative **Modo aba** quando páginas de plataformas compatíveis precisarem ser lidas pelo
 navegador ou quando um redirecionamento opaco impedir a leitura por `fetch`. Nesse caso,
 a extensão abre uma aba em segundo plano e usa a sessão já autenticada do navegador.
+Vagas do Oracle Cloud HCM precisam desse modo para verificar o estado renderizado: sem
+ele, o título do shell pode ser lido, mas a disponibilidade da vaga permanece indeterminada.
 O guard valida navegações e chamadas XHR/Fetch antes de permiti-las; se o guard ou a leitura
 falhar, o resultado continua indeterminado. Recursos como imagens, estilos e scripts não
 são validados individualmente. A página pode executar código, então prefira um perfil de

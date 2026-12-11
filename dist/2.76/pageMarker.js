@@ -341,7 +341,7 @@
         updateDuplicateBadge(link, 0);
         continue;
       }
-      updateStatusBadge(link, status);
+      updateStatusBadge(link, threatX ? status : null);
       const isResultLink = duplicateLinks.has(link);
       updateDuplicateBadge(
         link,

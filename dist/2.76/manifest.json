@@ -13,6 +13,14 @@
       "32": "icons/zombie-32.png"
     }
   },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+Y"
+      },
+      "description": "Abrir o Morto-Vivo"
+    }
+  },
   "icons": {
     "16": "icons/zombie-16.png",
     "32": "icons/zombie-32.png",

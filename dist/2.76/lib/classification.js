@@ -4,7 +4,7 @@ import { extractMeta, parseAttrs, visibleText, norm } from './text.js';
 import { BUILT_IN_CUSTOM_RULES, normalizeCustomRuleTerm } from './customRules.js';
 import {
   TAKEDOWN, PARKED, DOMAIN_SALE, DOMAIN_SALE_CTA, DOMAIN_PARKING_PROVIDERS,
-  SOFT404_TITLE, SOFT404_BODY, CHALLENGE, LOGIN_WALL, defaultAlive,
+  SOFT404_TITLE, SOFT404_BODY, RESOURCE_NO_LONGER_AVAILABLE, CHALLENGE, LOGIN_WALL, defaultAlive,
 } from './rules.js';
 
 function hasTikTokContentLink(html, contentId) {
@@ -421,6 +421,14 @@ export function classifyPage({
     }
   }
 
+  if (RESOURCE_NO_LONGER_AVAILABLE.test(head)) {
+    return mk(
+      'morto',
+      'Recurso não está mais disponível',
+      RESOURCE_NO_LONGER_AVAILABLE.test(titles) ? 'alta' : 'média',
+    );
+  }
+
   // 5) Soft 404
   if (SOFT404_TITLE.test(titleN)) return mk('morto', 'Soft 404: a página diz "não encontrada" (HTTP 200)', 'alta');
   if (textN.length < 3000 && SOFT404_BODY.test(textN) && !platform) return mk('morto', 'Soft 404 (texto da página)', 'média');
@@ -535,7 +543,7 @@ export function classifyPage({
         && !genericHeading && !authenticationWall) {
       return mk('vivo', 'Perfil público encontrado', 'média');
     }
-    const alive = (platform.alive || defaultAlive)(meta, { html, textN, platform, url: finalU });
+    const alive = (platform.alive || defaultAlive)(meta, { html, textN, platform, url: finalU, via });
     if (!alive) {
       const wall = LOGIN_WALL.test(textN.slice(0, 3000)) || /log ?in|entrar|sign (in|up)|cadastr/.test(titles);
       return mk('indeterminado', wall ? 'Exige login para ver o conteúdo' : 'Sem sinal conclusivo de conteúdo público', 'média');

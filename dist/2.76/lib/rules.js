@@ -5,22 +5,24 @@
 
 import {
   TAKEDOWN, PARKED, DOMAIN_SALE, DOMAIN_SALE_CTA, DOMAIN_PARKING_PROVIDERS,
-  SOFT404_TITLE, SOFT404_BODY, CHALLENGE, LOGIN_WALL,
+  SOFT404_TITLE, SOFT404_BODY, RESOURCE_NO_LONGER_AVAILABLE, CHALLENGE, LOGIN_WALL,
 } from './platforms/genericPatterns.js';
 import { defaultAlive } from './platforms/helpers.js';
 import { MARKETPLACE_PLATFORMS } from './platforms/marketplaces.js';
 import { SOCIAL_PLATFORMS } from './platforms/social.js';
 import { MESSAGING_PLATFORMS } from './platforms/messaging.js';
+import { JOB_PLATFORMS } from './platforms/jobs.js';
 
 export {
   TAKEDOWN, PARKED, DOMAIN_SALE, DOMAIN_SALE_CTA, DOMAIN_PARKING_PROVIDERS,
-  SOFT404_TITLE, SOFT404_BODY, CHALLENGE, LOGIN_WALL, defaultAlive,
+  SOFT404_TITLE, SOFT404_BODY, RESOURCE_NO_LONGER_AVAILABLE, CHALLENGE, LOGIN_WALL, defaultAlive,
 };
 
 export const PLATFORMS = [
   ...MARKETPLACE_PLATFORMS,
   ...SOCIAL_PLATFORMS,
   ...MESSAGING_PLATFORMS,
+  ...JOB_PLATFORMS,
 ];
 
 /**
@@ -30,7 +32,9 @@ export const PLATFORMS = [
 export function detectPlatform(u) {
   const host = u.hostname.toLowerCase();
   const isFbMarket = /facebook\.com$/.test(host) && /\/marketplace\/item\//.test(u.pathname);
-  const p = PLATFORMS.find((pl) => pl.hosts.some((h) => h.test(host)));
+  const p = PLATFORMS.find((pl) => pl.match
+    ? pl.match(u)
+    : pl.hosts.some((h) => h.test(host)));
   const isFbAdLibrary = p?.id === 'facebook'
     && /^\/ads\/library\/?$/i.test(u.pathname)
     && /^\d+$/.test(u.searchParams.get('id') || '');

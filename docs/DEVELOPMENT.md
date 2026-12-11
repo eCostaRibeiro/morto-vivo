@@ -63,9 +63,14 @@ manual no Chrome/Vivaldi.
 - `lib/rules.js`: agrega o catálogo de plataformas e os padrões genéricos de detecção, e
   identifica a plataforma de uma URL (`detectPlatform`). O conteúdo em si — regexes, catálogo
   por site, sondas de API (oEmbed de YouTube/TikTok, X, Bluesky, Discord e Shopee) — vive em
-  `lib/platforms/*.js`, um arquivo por grupo de plataforma (`marketplaces.js`, `social.js`,
+  `lib/platforms/*.js`, um arquivo por grupo de plataforma (`jobs.js`, `marketplaces.js`, `social.js`,
   `messaging.js`, mais `genericPatterns.js` e `helpers.js`); mexa lá quando um site mudar o
-  texto de erro. `lib/classification.js` também valida o estado público de vídeos e
+  texto de erro. Avisos explícitos em inglês ("no longer available") ou português
+  ("não está mais disponível") são reconhecidos em qualquer plataforma; menções editoriais
+  sem indicar o recurso não bastam.
+  Vagas do Oracle HCM exigem texto renderizado no modo aba para confirmar disponibilidade;
+  títulos Open Graph do shell estático não contam como prova de vaga ativa.
+  `lib/classification.js` também valida o estado público de vídeos e
   publicações de fotos do TikTok pelo ID e pelo destino canônico.
 - `lib/tiktokQueue.js`: serializa as verificações do TikTok, aplica intervalo entre URLs e
   pausa a fila da plataforma após HTTP 429 ou desafio explícito, sem interromper outros hosts.

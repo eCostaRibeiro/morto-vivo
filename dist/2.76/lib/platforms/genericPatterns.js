@@ -33,6 +33,7 @@ export const DOMAIN_PARKING_PROVIDERS = /\b(?:sedoparking|sedo\.com|afternic|hug
 // Soft 404: HTTP 200 mas o conteúdo diz que não existe.
 export const SOFT404_TITLE = /^(error )?40[34]\b|\bnot found\b|nao (foi )?encontrad[oa]|(page|pagina) (does not|doesn't|nao) exist|erro 40[34]|error 40[34]|conteudo indisponivel|nada encontrado/;
 export const SOFT404_BODY = /\b40[34]\b|not found|nao (foi )?encontrad[oa]|nao existe|does not exist|doesn't exist|link (quebrado|expirado)|(esta )?pagina nao esta disponivel/;
+export const RESOURCE_NO_LONGER_AVAILABLE = /\b(?:this|the|your|our|requested|selected)\s+(?:(?:requested|selected)\s+)?(?:job(?: posting| opening)?|listings?|items?|products?|pages?|posts?|content|offers?|positions?|roles?|vacanc(?:y|ies)|ads?|accounts?|profiles?|videos?|documents?|files?|records?|services?)\s+(?:(?:is|are)\s+)?no longer available\b|\b(?:(?:esta|essa|a|o|este|esse|seu|sua)\s+)?(?:vagas?|empregos?|oportunidades?|anuncios?|itens?|produtos?|paginas?|posts?|conteudos?|ofertas?|posicoes?|cargos?|contas?|perfis?|videos?|documentos?|arquivos?|registros?|servicos?)\s+(?:nao\s+(?:esta|se encontra)\s+mais\s+disponivel|ja\s+nao\s+(?:esta|se encontra)\s+disponivel)\b/;
 
 // Anti-bot / captcha: NÃO é prova de morte nem de vida.
 export const CHALLENGE = [

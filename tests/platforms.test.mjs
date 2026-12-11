@@ -15,6 +15,108 @@ test('detects Meta Ad Library links separately from Facebook profiles', () => {
   assert.equal(profile?.kind, 'social');
 });
 
+test('recognizes Oracle HCM job links only on Candidate Experience job routes', () => {
+  const job = detectPlatform(new URL(
+    'https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/job/23029',
+  ));
+  const home = detectPlatform(new URL(
+    'https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/',
+  ));
+
+  assert.equal(job?.id, 'oracle-hcm-careers');
+  assert.equal(home, null);
+});
+
+test('uses rendered job content to confirm active Oracle HCM postings', () => {
+  const url = 'https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/job/23029';
+  const result = classifyPage({
+    url,
+    status: 200,
+    via: 'tab',
+    html: '<meta property="og:title" content="Senior Marketing Consultant">',
+    renderedText: `Senior Marketing Consultant Apply Job Description ${'Responsibilities and qualifications. '.repeat(5)}`,
+    platform: detectPlatform(new URL(url)),
+  });
+
+  assert.equal(result.status, 'vivo');
+  assert.equal(result.reason, 'Conteúdo público encontrado');
+});
+
+test('classifies Oracle HCM jobs as dead only from the rendered unavailable notice', () => {
+  const url = 'https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/job/23029';
+  const platform = detectPlatform(new URL(url));
+  const staticPage = classifyPage({
+    url,
+    status: 200,
+    via: 'fetch',
+    html: '<meta property="og:title" content="Senior Marketing Consultant"><title>EXL Talent Acquisition Team</title><div class="app"></div>',
+    platform,
+  });
+  const renderedPage = classifyPage({
+    url,
+    status: 200,
+    via: 'tab',
+    html: '<meta property="og:title" content="Senior Marketing Consultant">',
+    renderedText: 'This job is no longer available. You may also View All Jobs.',
+    platform,
+  });
+
+  assert.equal(staticPage.status, 'indeterminado');
+  assert.equal(renderedPage.status, 'morto');
+  assert.equal(renderedPage.reason, 'Recurso não está mais disponível');
+});
+
+test('reads Oracle HCM job availability in tab mode after static fetch is inconclusive', async () => {
+  const url = 'https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/job/23029';
+  let tabRead = false;
+  const result = await checkUrl(url, {
+    doh: async () => ({ rcode: 0, hasAddress: true, addresses: ['23.197.0.1'] }),
+    fetchFn: async () => new Response(
+      '<meta property="og:title" content="Senior Marketing Consultant"><title>EXL Talent Acquisition Team</title><div class="app"></div>',
+      { status: 200, headers: { 'content-type': 'text/html' } },
+    ),
+    readTab: async (tabUrl) => {
+      tabRead = true;
+      return {
+        url: tabUrl,
+        html: '<meta property="og:title" content="Senior Marketing Consultant">',
+        text: 'This job is no longer available. You may also View All Jobs.',
+      };
+    },
+    opts: { tabMode: true },
+  });
+
+  assert.equal(tabRead, true);
+  assert.equal(result.status, 'morto');
+  assert.equal(result.via, 'tab');
+  assert.equal(result.reason, 'Recurso não está mais disponível');
+});
+
+test('classifies explicit unavailable notices in English and Portuguese across platforms', () => {
+  for (const [url, renderedText] of [
+    ['https://example.com/jobs/123', 'This job is no longer available.'],
+    ['https://shop.example/item/456', 'The requested product is no longer available.'],
+    ['https://social.example/posts/789', 'This post is no longer available.'],
+    ['https://careers.example/vagas/123', 'Esta vaga não está mais disponível.'],
+    ['https://shop.example/produtos/456', 'O produto não se encontra mais disponível.'],
+  ]) {
+    const result = classifyPage({ url, status: 200, via: 'tab', renderedText });
+    assert.equal(result.status, 'morto', url);
+    assert.equal(result.reason, 'Recurso não está mais disponível', url);
+  }
+});
+
+test('does not treat an editorial mention of the phrase as an unavailable resource', () => {
+  const result = classifyPage({
+    url: 'https://example.com/help',
+    status: 200,
+    via: 'tab',
+    renderedText: 'This guide explains when products are no longer available and what alternatives exist.',
+  });
+
+  assert.equal(result.status, 'vivo');
+});
+
 test('classifies a Shopee product as dead when the rendered page says it is out of stock', () => {
   const url = 'https://shopee.com.br/Chip-para-Celular-Vivo-Pr%C3%A9-Sem-recarga-Tr%C3%AAs-tamanhos-i.389340473.22898749670';
   const result = classifyPage({
